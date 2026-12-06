@@ -66,7 +66,9 @@ KEY_FILE = r"D:\Projects\.gas-creds\piktax-admin-key.txt"
 #   วันที่มีใบอย่างน้อย 1 ใบ: +40% 89/366 วัน → 0% 231/366 วัน (คลังขาดราคา 1326 คู่ ของจริงมี MoviOdds ช่วย)
 #   prob ไม่ลด เพราะ prob>=65 เข้าแค่ 54% (65-69 ล้วน 48% = โยนเหรียญ)
 EDGE_MIN = 0.0
-PROB_MIN = 70
+# 6 ธ.ค. 69 เจ้าของสั่ง "เฉพาะตัวทีเด็ด" → เหลือชั้น 🔥🔥 (prob 75+) อย่างเดียว
+#   ของจริง (fvstat 6 ธ.ค.): 🔥 เข้า 69.2% (13 ใบ) · 🔥🔥 เข้า 84.6% (13 ใบ) · ใบลดราวครึ่ง
+PROB_MIN = 75
 
 # ── ตารางความเข้ม (วัดจริง ห้ามแต่งเลขเอง) ────────────────────────────────────
 # ทุกแถววัดบนเงื่อนไข: ไม่ใช่บอลถ้วย · Forebet ไม่ได้ทายเสมอ · ค่าคุ้ม >= 0%
@@ -312,21 +314,25 @@ def pick(m, lead_min, lead_max_min=None, stat=None, mo=None):
         return no("ไม่เข้าชั้นความเข้ม")
 
     return dict(id=str(m.get("id") or ""), ko=ko, edge=edge, coef=coef, prob=pr[side], src=src,
+                side=side,
                 host=m.get("HOST_NAME"), guest=m.get("GUEST_NAME"),
                 hs=hs, gs=gs, tier=tier,
                 lg=(m.get("short_tag") or "?"), code=str(m.get("code") or "??").upper())
 
 
 def fmt(p):
-    """การ์ด — สกอร์ + ความเข้ม + วัตถุดิบ (Coef/ค่าคุ้ม) เท่านั้น ไม่บอกว่าใครชนะ"""
+    """การ์ด — 6 ธ.ค. 69 เจ้าของสั่งให้บอกตัวทีเด็ดตรงๆ (เดิมไม่บอกว่าใครชนะ)
+    🎯 = ฝั่งที่ prob สูงสุด = ฝั่งเดียวกับที่ราคา/ค่าคุ้มคิด และที่ชีตใช้เกรด (meta.side)"""
     lab, hit, n = p["tier"]
+    team = p["host"] if p.get("side") == "1" else p["guest"]
     return (
         f"⚽ [{p['code']}] {p['lg']} · {p['ko']:%H:%M}\n"
         f"{p['host']} vs {p['guest']}\n"
+        f"🎯 ทีเด็ด: {team} ชนะ ({p['prob']}%)\n"
         f"Forebet ทาย {p['hs']}-{p['gs']}\n"
         f"{lab} — กลุ่มนี้ย้อนหลังเข้า {hit:.1f}% ({n} ใบ)\n"
         f"💱 Coef {p['coef']:.2f}{' (ราคา MoviOdds)' if p.get('src') == 'MoviOdds' else ''} · ค่าคุ้ม +{p['edge'] * 100:.0f}%\n"
-        f"⚠️ เลขนี้คือ 1X2 (แพ้/ชนะ) ไม่ใช่สกอร์เป๊ะ — สกอร์เป๊ะทั้งคลังเข้าแค่ 9.5%"
+        f"⚠️ ไม่ใช่สกอร์เป๊ะ — สกอร์เป๊ะเข้าแค่ 9.5%"
     )
 
 
@@ -379,7 +385,8 @@ def send(p, dry=False):
     meta = json.dumps(dict(
         id=p["id"], lg=p["lg"], cc=p["code"], h=p["host"], a=p["guest"],
         ko=p["ko"].strftime("%Y-%m-%d %H:%M"), hs=p["hs"], gs=p["gs"],
-        side=("1" if p["hs"] > p["gs"] else "2"),
+        # ฝั่งจาก prob (ตัวเดียวกับการ์ด) · เดิมเดาจากสกอร์ทาย → ทายสกอร์เสมอแล้วเกรดเป็นฝั่ง 2 ผิด
+        side=p.get("side") or ("1" if p["hs"] > p["gs"] else "2"),
         prob=p["prob"], coef=round(p["coef"], 2),
         edge=round(p["edge"] * 100, 1), tier=p["tier"][0], claim=p["tier"][1],
     ), ensure_ascii=False)
