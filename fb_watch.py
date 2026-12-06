@@ -464,25 +464,37 @@ def _stat_line(mkt, hit, n, base):
             else f"ลีกนี้เข้า {hit:.1f}% (วัด {n} คู่) · ทุกลีก {base:.1f}%")
 
 
+def _num(x):
+    """1.75 → '1.75' · 2.0 → '2' (ไม่มี .0 ห้อย)"""
+    return f"{x:g}"
+
+
+def _win_short(m, mkt, head):
+    """บรรทัด 🎯 แบบสั้นที่เจ้าของเขียนมาเอง 6 ธ.ค. 69: 'รอสูง1.75-2' (ตอนสกอร์ 1-0)
+    เส้นสูงต้องตามสกอร์ตอนพักครึ่ง = ลูกที่มีแล้ว +0.75 / +1 → ต้องการอีก 1 ลูก
+        0-0 → รอสูง0.75-1 · 1-0 → รอสูง1.75-2 · 2-1 → รอสูง3.75-4
+    lv_nolose ไม่ใช่ตลาดสูงต่ำ → คงประโยคเดิม 'ทีมนี้ไม่แพ้'"""
+    if mkt == "lv_nolose":
+        return _bet(m, mkt, head)[0]
+    g = (_i(m.get("Host_SC")) or 0) + (_i(m.get("Guest_SC")) or 0)
+    return f"รอสูง{_num(g + 0.75)}-{_num(g + 1)}"
+
+
 def fmt(m, mkt, head, why, hit, n, base, minute):
-    r = RULES[mkt]
+    """การ์ดเตือน — เจ้าของสั่ง 6 ธ.ค. 69 "ใบเตือนเอาแค่นี้พอ" เหลือ 6 บรรทัด:
+    หัว · เวลา+คู่ · ลีก · 🔎 · 🎯 · 📊 (ตัด 🎫/🚫/⏱/📎/⚠️ และป้ายหน้าบรรทัด 📊)
+    ⚠️ บรรทัดแรกต้องขึ้นต้น ⚽ เสมอ — f5CatchReply_ ฝั่ง GAS ใช้แยกใบเตือนตอนตอบสกอร์"""
     lg = ((m.get("short_tag") or "?"), str(m.get("code") or "??").upper())
     stat = _stat_line(mkt, hit, n, base)
     rpre, rpost = _red(m)
-    win, slip, ban = _bet(m, mkt, head)
     return (
         f"⚽ {head} · {minute}\"\n"
         f"{_ko_th(m)}{rpre}{m.get('HOST_NAME')} {_i(m.get('Host_SC')) or 0}-"
         f"{_i(m.get('Guest_SC')) or 0} {m.get('GUEST_NAME')}{rpost}\n"
         f"🏆 [{lg[1]}] {lg[0]}\n"
         f"🔎 {why}\n"
-        f"🎯 กินเมื่อ: {win}\n"
-        f"🎫 แทงช่อง: {slip}\n"
-        + (f"🚫 อย่าแทง: {ban}\n" if ban else "")
-        + f"⏱ ลงตอนพักครึ่ง — เปิดครึ่งหลังแล้วราคาหายแล้ว\n"
-        + f"📊 {r['label']} — {stat}\n"
-        + (f"📎 {r['note']}\n" if r.get("note") else "")
-        + f"⚠️ เลขนี้วัดจากสภาพตอนพักครึ่ง → ผลจบเกม ไม่ได้ดูนาทีนี้"
+        f"🎯 กินเมื่อ: {_win_short(m, mkt, head)}\n"
+        f"📊 {stat}"
     )
 
 
