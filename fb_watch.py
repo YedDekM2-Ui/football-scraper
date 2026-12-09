@@ -488,14 +488,16 @@ PARITY_TAB = [(73, 54), (74, 54), (78, 53), (83, 52), (86, 51)]   # pr_over 0-19
 
 
 def _dice_line(m):
-    """'🎲 คู่ 53% · คี่ 47% | สูง(อีก 1 ลูก) 83%' · ไม่มี pr_over = ไม่พูด"""
+    """'🎲 คี่ 52% | ยิงเพิ่ม 1 ลูกขึ้นไป 83%' · ไม่มี pr_over = ไม่พูด"""
     pro = _f(m.get("pr_over"))
     if pro is None:
         return ""
     over, same = PARITY_TAB[min(max(int(pro // 20), 0), 4)]
     g = (_i(m.get("Host_SC")) or 0) + (_i(m.get("Guest_SC")) or 0)
     even = same if g % 2 == 0 else 100 - same
-    return f"\n🎲 คู่ {even}% · คี่ {100 - even}% | สูง(อีก 1 ลูก) {over}%"
+    # เจ้าของสั่ง 9 ธ.ค. 69: โชว์แค่ฝั่งที่เอียง + คำ "ยิงเพิ่ม" (เลขคือ ≥1 ลูก จึงเขียน "1 ลูกขึ้นไป")
+    side, pct = ("คู่", even) if even >= 50 else ("คี่", 100 - even)
+    return f"\n🎲 {side} {pct}% | ยิงเพิ่ม 1 ลูกขึ้นไป {over}%"
 
 
 def fmt(m, mkt, head, why, hit, n, base, minute):
