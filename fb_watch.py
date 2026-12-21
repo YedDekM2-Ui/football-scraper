@@ -305,8 +305,8 @@ def check_rules(m):
     "หนี้" = Forebet ประกาศไว้ แต่ครึ่งแรกยังไม่เกิด → เงื่อนไขตรงกับที่ fb_calib วัดเป๊ะๆ
     """
     HH, GH = _i(m.get("Host_SC_HT")), _i(m.get("Guest_SC_HT"))
-    HS, GS = _i(m.get("Host_SC")) or 0, _i(m.get("Guest_SC")) or 0
-    if HH is None or GH is None:
+    HS, GS = _i(m.get("Host_SC")), _i(m.get("Guest_SC"))
+    if None in (HS, GS, HH, GH) or min(HS, GS, HH, GH) < 0:
         return []                     # ไม่รู้สกอร์ครึ่งแรก = เทียบกับของที่วัดไว้ไม่ได้
     if (HS, GS) != (HH, GH):
         return []                     # ครึ่งหลังมีลูกไปแล้ว = หนี้ถูกใช้ไปแล้ว ไม่ต้องเตือน
